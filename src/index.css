@@ -1,0 +1,228 @@
+/* ===== Yadea Trace Platform · Enterprise Design System ===== */
+
+:root {
+  --primary: #ED6A0C;
+  --primary-light: #FFF4EC;
+  --primary-border: #FDD4B0;
+  --success: #16A34A;
+  --success-light: #F0FDF4;
+  --warning: #D97706;
+  --warning-light: #FFFBEB;
+  --error: #E11D48;
+  --error-light: #FFF1F2;
+  --info: #4F46E5;
+  --info-light: #EEF2FF;
+
+  --text-1: #1A1A1A;
+  --text-2: #595959;
+  --text-3: #8C8C8C;
+  --text-4: #BFBFBF;
+
+  --border-1: #E8E8E8;
+  --border-2: #F0F0F0;
+  --bg-page: #F7F8FA;
+  --bg-white: #FFFFFF;
+  --bg-hover: #FAFBFC;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+
+  --font-mono: 'SF Mono','Monaco','Cascadia Code','Roboto Mono',monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: var(--text-1);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5715;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #D9D9D9; border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ===== Links ===== */
+a { color: var(--primary); text-decoration: none; }
+a:hover { color: #F07F2E; }
+
+/* ===== Mono text (codes, IDs) ===== */
+.mono { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+
+/* ===== Page Container ===== */
+.page-section {
+  background: var(--bg-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-1);
+  padding: 0;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.page-section__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.page-section__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.page-section__subtitle {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+.page-section__body {
+  padding: 16px 20px;
+}
+
+/* ===== Stat Row ===== */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-item {
+  background: var(--bg-white);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-1);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.stat-item__icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.stat-item__value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.stat-item__label {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* ===== Data Table Area ===== */
+.data-table-wrapper {
+  background: var(--bg-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-1);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.data-table-toolbar {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--bg-white);
+}
+
+/* ===== Status Dots ===== */
+.status-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+.status-dot--generated { background: var(--info); }
+.status-dot--printed { background: var(--warning); }
+.status-dot--activated { background: var(--success); }
+.status-dot--verified { background: #6B7280; }
+
+/* ===== Progress mini bar ===== */
+.progress-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress-mini__bar {
+  width: 60px; height: 5px;
+  border-radius: 3px;
+  background: #F0F0F0;
+  overflow: hidden;
+}
+.progress-mini__fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+/* ===== Ant Design overrides for enterprise look ===== */
+.ant-table {
+  font-size: 13px;
+}
+.ant-table-thead > tr > th {
+  background: #FAFBFC !important;
+  color: var(--text-2) !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  padding: 10px 14px !important;
+  border-bottom: 1px solid var(--border-1) !important;
+  text-transform: none;
+}
+.ant-table-tbody > tr > td {
+  padding: 10px 14px !important;
+  border-bottom: 1px solid var(--border-2) !important;
+}
+.ant-table-tbody > tr:hover > td {
+  background: var(--bg-hover) !important;
+}
+.ant-btn {
+  box-shadow: none;
+  font-size: 13px;
+}
+.ant-btn-primary {
+  box-shadow: 0 1px 3px rgba(237,106,12,0.2);
+}
+.ant-tag {
+  font-size: 12px;
+  line-height: 20px;
+  border-radius: var(--radius-sm);
+}
+.ant-input, .ant-select-selector, .ant-picker {
+  border-radius: var(--radius-md) !important;
+  box-shadow: none !important;
+}
+.ant-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.ant-breadcrumb {
+  font-size: 13px;
+}
+.ant-breadcrumb a { color: var(--text-3); }
+.ant-breadcrumb a:hover { color: var(--primary); }
+.ant-breadcrumb span:last-child { color: var(--text-1); font-weight: 500; }
+
+/* ===== 时间轴节点覆盖（溯源码详情页使用内联样式，此处仅全局覆盖） ===== */
+.ant-timeline .ant-timeline-item-tail {
+  border-left-width: 2px;
+}
