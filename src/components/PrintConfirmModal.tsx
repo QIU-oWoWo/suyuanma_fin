@@ -80,7 +80,7 @@ export default function PrintConfirmModal({
       </Form>
 
       <Alert
-        message="打印后码状态立即变为PRINTED，不可撤销"
+        message="打印后码状态立即变为PRINTED（已打印），不可撤销"
         type="warning"
         showIcon
         style={{ marginTop: 8 }}

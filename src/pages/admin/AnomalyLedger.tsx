@@ -1,30 +1,19 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Card, Tabs, Table, Tag, Space, Button, Typography, message, DatePicker, Select, Row, Col } from 'antd';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ExportOutlined, EyeOutlined } from '@ant-design/icons';
-import { useInspectionStore } from '../../store/inspectionStore';
-import { InspectionType, INSPECTION_TYPE_LABELS } from '../../types';
-import type { InspectionRecord } from '../../types';
+import { useAdminStore, FilterOptions } from '../../store/adminStore';
+import { InspectionType, INSPECTION_TYPE_LABELS, AnomalyRecord, AnomalyStatus, ANOMALY_STATUS_LABELS } from '../../types';
 import type { ColumnsType } from 'antd/es/table';
 
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
 
-const TABS = [
-  { key: InspectionType.SUPPLIER_PRIVATE_SALE, label: '供应商私售' },
-  { key: InspectionType.CHANNEL_DIVERSION, label: '经销商窜货' },
-];
-
-export default function InspectionLedger() {
+export default function AnomalyLedger() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { records, getFilterOptions } = useInspectionStore();
+  const { anomalyRecords, getFilterOptions } = useAdminStore();
 
-  const urlType = searchParams.get('type') as InspectionType | null;
-  const initTab = urlType && Object.values(InspectionType).includes(urlType) ? urlType : InspectionType.SUPPLIER_PRIVATE_SALE;
-  const [activeTab, setActiveTab] = useState<InspectionType>(initTab);
-
-  // Filters
+  const [activeTab, setActiveTab] = useState<InspectionType>(InspectionType.SUPPLIER_PRIVATE_SALE);
   const [dateRange, setDateRange] = useState<[string, string] | null>(null);
   const [supplierFilter, setSupplierFilter] = useState<string | undefined>(undefined);
   const [categoryFilter, setCategoryFilter] = useState<string | undefined>(undefined);
@@ -32,48 +21,29 @@ export default function InspectionLedger() {
   const [scanCityFilter, setScanCityFilter] = useState<string | undefined>(undefined);
   const [receiveProvinceFilter, setReceiveProvinceFilter] = useState<string | undefined>(undefined);
   const [receiveCityFilter, setReceiveCityFilter] = useState<string | undefined>(undefined);
-  const [actualScanProvinceFilter, setActualScanProvinceFilter] = useState<string | undefined>(undefined);
-  const [actualScanCityFilter, setActualScanCityFilter] = useState<string | undefined>(undefined);
-
-  // Row selection
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
-  // Tab counts
   const counts = useMemo(() => ({
-    privateSale: records.filter((r) => r.anomalyType === InspectionType.SUPPLIER_PRIVATE_SALE).length,
-    diversion: records.filter((r) => r.anomalyType === InspectionType.CHANNEL_DIVERSION).length,
-  }), [records]);
+    privateSale: anomalyRecords.filter(r => r.anomalyType === InspectionType.SUPPLIER_PRIVATE_SALE).length,
+    diversion: anomalyRecords.filter(r => r.anomalyType === InspectionType.CHANNEL_DIVERSION).length,
+  }), [anomalyRecords]);
 
-  // Filter options
-  const filterOptions = useMemo(() => getFilterOptions(activeTab), [activeTab, records, getFilterOptions]);
+  const filterOptions = useMemo(() => getFilterOptions(activeTab), [activeTab, anomalyRecords, getFilterOptions]);
 
-  // Filtered data
   const filteredRecords = useMemo(() => {
-    let result = records.filter((r) => r.anomalyType === activeTab);
-
+    let result = anomalyRecords.filter(r => r.anomalyType === activeTab);
     if (dateRange?.[0] && dateRange?.[1]) {
       const [start, end] = dateRange;
-      result = result.filter((r) => r.checkTime.slice(0, 10) >= start && r.checkTime.slice(0, 10) <= end);
+      result = result.filter(r => r.checkTime.slice(0, 10) >= start && r.checkTime.slice(0, 10) <= end);
     }
-    if (supplierFilter) result = result.filter((r) => r.supplierName === supplierFilter);
-    if (categoryFilter) result = result.filter((r) => r.category === categoryFilter);
-    if (scanProvinceFilter) result = result.filter((r) => r.scanProvince === scanProvinceFilter);
-    if (scanCityFilter) result = result.filter((r) => r.scanCity === scanCityFilter);
-    if (receiveProvinceFilter) result = result.filter((r) => r.receiveProvince === receiveProvinceFilter);
-    if (receiveCityFilter) result = result.filter((r) => r.receiveCity === receiveCityFilter);
-    if (actualScanProvinceFilter) result = result.filter((r) => r.scanProvince === actualScanProvinceFilter);
-    if (actualScanCityFilter) result = result.filter((r) => r.scanCity === actualScanCityFilter);
-
+    if (supplierFilter) result = result.filter(r => r.supplierName === supplierFilter);
+    if (categoryFilter) result = result.filter(r => r.category === categoryFilter);
+    if (scanProvinceFilter) result = result.filter(r => r.scanProvince === scanProvinceFilter);
+    if (scanCityFilter) result = result.filter(r => r.scanCity === scanCityFilter);
+    if (receiveProvinceFilter) result = result.filter(r => r.receiveProvince === receiveProvinceFilter);
+    if (receiveCityFilter) result = result.filter(r => r.receiveCity === receiveCityFilter);
     return [...result].sort((a, b) => b.checkTime.localeCompare(a.checkTime));
-  }, [records, activeTab, dateRange, supplierFilter, categoryFilter, scanProvinceFilter, scanCityFilter, receiveProvinceFilter, receiveCityFilter, actualScanProvinceFilter, actualScanCityFilter]);
-
-  // Handlers
-  const handleTabChange = useCallback((key: string) => {
-    const tab = key as InspectionType;
-    setActiveTab(tab);
-    setSelectedRowKeys([]);
-    setSearchParams({ type: tab }, { replace: true });
-  }, [setSearchParams]);
+  }, [anomalyRecords, activeTab, dateRange, supplierFilter, categoryFilter, scanProvinceFilter, scanCityFilter, receiveProvinceFilter, receiveCityFilter]);
 
   const handleReset = () => {
     setDateRange(null);
@@ -83,13 +53,11 @@ export default function InspectionLedger() {
     setScanCityFilter(undefined);
     setReceiveProvinceFilter(undefined);
     setReceiveCityFilter(undefined);
-    setActualScanProvinceFilter(undefined);
-    setActualScanCityFilter(undefined);
     setSelectedRowKeys([]);
   };
 
   const handleExportSelected = () => {
-    const data = filteredRecords.filter((r) => selectedRowKeys.includes(r.recordId));
+    const data = filteredRecords.filter(r => selectedRowKeys.includes(r.recordId));
     if (data.length === 0) { message.warning('请先选择要导出的记录'); return; }
     if (data.length > 10000) { message.warning('导出数据超过 10,000 条上限，请缩小选择范围'); return; }
     exportCSV(data, activeTab);
@@ -104,9 +72,8 @@ export default function InspectionLedger() {
     message.success(`已导出 ${filteredRecords.length} 条记录`);
   };
 
-  // Columns
-  const columns: ColumnsType<InspectionRecord> = useMemo(() => {
-    const cols: ColumnsType<InspectionRecord> = [
+  const columns: ColumnsType<AnomalyRecord> = useMemo(() => {
+    const cols: ColumnsType<AnomalyRecord> = [
       {
         title: '溯源码编码', dataIndex: 'traceCode', width: 260,
         render: (v: string) => <span className="mono" style={{ fontSize: 11 }}>{v}</span>,
@@ -124,7 +91,7 @@ export default function InspectionLedger() {
         render: (v: string) => <Tag style={{ fontSize: 12 }}>{v}</Tag>,
       },
       {
-        title: '扫码账号', dataIndex: 'scanAccount', width: 110,
+        title: '扫码账号', dataIndex: 'scanAccount', width: 120,
         render: (v: string) => <span className="mono" style={{ fontSize: 12 }}>{v}</span>,
       },
     ];
@@ -132,7 +99,7 @@ export default function InspectionLedger() {
     if (activeTab === InspectionType.CHANNEL_DIVERSION) {
       cols.push({
         title: '发货流向省份/城市', width: 150,
-        render: (_: any, r: InspectionRecord) => (
+        render: (_: any, r: AnomalyRecord) => (
           <Text style={{ fontSize: 12 }}>{r.receiveProvince || '—'} / {r.receiveCity || '—'}</Text>
         ),
       });
@@ -141,9 +108,19 @@ export default function InspectionLedger() {
     cols.push({
       title: activeTab === InspectionType.CHANNEL_DIVERSION ? '实际扫码省份/城市' : '扫码省份/城市',
       width: 140,
-      render: (_: any, r: InspectionRecord) => (
+      render: (_: any, r: AnomalyRecord) => (
         <Text style={{ fontSize: 12 }}>{r.scanProvince} / {r.scanCity}</Text>
       ),
+    });
+
+    cols.push({
+      title: '状态', dataIndex: 'status', width: 80, align: 'center' as const,
+      render: (s: AnomalyStatus) => {
+        const m: Record<string, string> = {
+          PENDING: 'warning', PROCESSING: 'processing', CLOSED: 'success',
+        };
+        return <Tag color={m[s]} style={{ fontSize: 12 }}>{ANOMALY_STATUS_LABELS[s]}</Tag>;
+      },
     });
 
     cols.push({
@@ -153,10 +130,10 @@ export default function InspectionLedger() {
     });
 
     cols.push({
-      title: '操作', key: 'actions', width: 80, fixed: 'right',
-      render: (_: any, r: InspectionRecord) => (
+      title: '操作', key: 'actions', width: 80, fixed: 'right' as const,
+      render: (_: any, r: AnomalyRecord) => (
         <Button type="link" size="small" icon={<EyeOutlined />}
-          onClick={() => navigate(`/trace-query/${encodeURIComponent(r.traceCode)}`)}>
+          onClick={() => navigate(`/admin/trace/${encodeURIComponent(r.traceCode)}`)}>
           详情
         </Button>
       ),
@@ -170,16 +147,9 @@ export default function InspectionLedger() {
     onChange: (keys: React.Key[]) => setSelectedRowKeys(keys),
   };
 
-  // Tab items with badges
   const tabItems = [
-    {
-      key: InspectionType.SUPPLIER_PRIVATE_SALE,
-      label: `供应商私售 (${counts.privateSale})`,
-    },
-    {
-      key: InspectionType.CHANNEL_DIVERSION,
-      label: `经销商窜货 (${counts.diversion})`,
-    },
+    { key: InspectionType.SUPPLIER_PRIVATE_SALE, label: `供应商私售 (${counts.privateSale})` },
+    { key: InspectionType.CHANNEL_DIVERSION, label: `经销商窜货 (${counts.diversion})` },
   ];
 
   return (
@@ -191,16 +161,9 @@ export default function InspectionLedger() {
         </Text>
       </div>
 
-      <Card
-        bodyStyle={{ paddingTop: 8 }}
-        title={<Text strong style={{ fontSize: 16 }}>台账明细</Text>}
-      >
-        <Tabs
-          activeKey={activeTab}
-          onChange={handleTabChange}
-          items={tabItems}
-          style={{ marginBottom: -8 }}
-        />
+      <Card bodyStyle={{ paddingTop: 8 }} title={<Text strong style={{ fontSize: 16 }}>台账明细</Text>} style={{ borderRadius: 10 }}>
+        <Tabs activeKey={activeTab} onChange={(k) => { setActiveTab(k as InspectionType); setSelectedRowKeys([]); }}
+          items={tabItems} style={{ marginBottom: -8 }} />
 
         {/* Filter bar */}
         <div style={{ padding: '12px 0', borderBottom: '1px solid #F0F0F0', marginBottom: 8 }}>
@@ -218,7 +181,7 @@ export default function InspectionLedger() {
                 <Text style={{ fontSize: 12, color: '#8C8C8C' }}>供应商</Text>
                 <Select size="small" style={{ width: 150 }} placeholder="全部" allowClear
                   value={supplierFilter} onChange={setSupplierFilter}
-                  options={filterOptions.suppliers.map((s) => ({ value: s, label: s }))} />
+                  options={filterOptions.suppliers.map(s => ({ value: s, label: s }))} />
               </Space>
             </Col>
             <Col>
@@ -226,7 +189,7 @@ export default function InspectionLedger() {
                 <Text style={{ fontSize: 12, color: '#8C8C8C' }}>产品品类</Text>
                 <Select size="small" style={{ width: 110 }} placeholder="全部" allowClear
                   value={categoryFilter} onChange={setCategoryFilter}
-                  options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
+                  options={filterOptions.categories.map(c => ({ value: c, label: c }))} />
               </Space>
             </Col>
             <Col>
@@ -234,7 +197,7 @@ export default function InspectionLedger() {
                 <Text style={{ fontSize: 12, color: '#8C8C8C' }}>扫码省份</Text>
                 <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
                   value={scanProvinceFilter} onChange={(v) => { setScanProvinceFilter(v); setScanCityFilter(undefined); }}
-                  options={filterOptions.scanProvinces.map((p) => ({ value: p, label: p }))} />
+                  options={filterOptions.scanProvinces.map(p => ({ value: p, label: p }))} />
               </Space>
             </Col>
             <Col>
@@ -242,9 +205,7 @@ export default function InspectionLedger() {
                 <Text style={{ fontSize: 12, color: '#8C8C8C' }}>扫码城市</Text>
                 <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
                   value={scanCityFilter} onChange={setScanCityFilter}
-                  options={filterOptions.scanCities
-                    .filter((c) => !scanProvinceFilter || filterOptions.scanCities.includes(c))
-                    .map((c) => ({ value: c, label: c }))} />
+                  options={filterOptions.scanCities.map(c => ({ value: c, label: c }))} />
               </Space>
             </Col>
             {activeTab === InspectionType.CHANNEL_DIVERSION && (
@@ -254,7 +215,7 @@ export default function InspectionLedger() {
                     <Text style={{ fontSize: 12, color: '#8C8C8C' }}>发货省份</Text>
                     <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
                       value={receiveProvinceFilter} onChange={(v) => { setReceiveProvinceFilter(v); setReceiveCityFilter(undefined); }}
-                      options={filterOptions.shipmentProvinces.map((p) => ({ value: p, label: p }))} />
+                      options={filterOptions.shipmentProvinces.map(p => ({ value: p, label: p }))} />
                   </Space>
                 </Col>
                 <Col>
@@ -262,27 +223,14 @@ export default function InspectionLedger() {
                     <Text style={{ fontSize: 12, color: '#8C8C8C' }}>发货城市</Text>
                     <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
                       value={receiveCityFilter} onChange={setReceiveCityFilter}
-                      options={filterOptions.shipmentCities.map((c) => ({ value: c, label: c }))} />
-                  </Space>
-                </Col>
-                <Col>
-                  <Space align="center" size={4}>
-                    <Text style={{ fontSize: 12, color: '#8C8C8C' }}>实际扫码省份</Text>
-                    <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
-                      value={actualScanProvinceFilter} onChange={(v) => { setActualScanProvinceFilter(v); setActualScanCityFilter(undefined); }}
-                      options={filterOptions.scanProvinces.map((p) => ({ value: p, label: p }))} />
-                  </Space>
-                </Col>
-                <Col>
-                  <Space align="center" size={4}>
-                    <Text style={{ fontSize: 12, color: '#8C8C8C' }}>实际扫码城市</Text>
-                    <Select size="small" style={{ width: 100 }} placeholder="全部" allowClear
-                      value={actualScanCityFilter} onChange={setActualScanCityFilter}
-                      options={filterOptions.scanCities.map((c) => ({ value: c, label: c }))} />
+                      options={filterOptions.shipmentCities.map(c => ({ value: c, label: c }))} />
                   </Space>
                 </Col>
               </>
             )}
+            <Col>
+              <Button size="small" onClick={handleReset}>重置</Button>
+            </Col>
           </Row>
         </div>
 
@@ -319,13 +267,12 @@ export default function InspectionLedger() {
   );
 }
 
-// CSV export helper
-function exportCSV(data: InspectionRecord[], type: InspectionType) {
+function exportCSV(data: AnomalyRecord[], type: InspectionType) {
   const headers = type === InspectionType.CHANNEL_DIVERSION
     ? ['溯源码编码', '物料编码', '物料名称', '产品品类', '扫码账号', '发货流向省份', '发货流向城市', '实际扫码省份', '实际扫码城市', '查验时间']
     : ['溯源码编码', '物料编码', '物料名称', '产品品类', '扫码账号', '扫码省份', '扫码城市', '查验时间'];
 
-  const rows = data.map((r) => {
+  const rows = data.map(r => {
     const time = r.checkTime.slice(0, 16).replace('T', ' ');
     if (type === InspectionType.CHANNEL_DIVERSION) {
       return [r.traceCode, r.materialCode, r.partName, r.category, r.scanAccount, r.receiveProvince || '', r.receiveCity || '', r.scanProvince, r.scanCity, time];
@@ -333,7 +280,7 @@ function exportCSV(data: InspectionRecord[], type: InspectionType) {
     return [r.traceCode, r.materialCode, r.partName, r.category, r.scanAccount, r.scanProvince, r.scanCity, time];
   });
 
-  const csv = '﻿' + [headers.join(','), ...rows.map((row) => row.map((c) => `"${c}"`).join(','))].join('\n');
+  const csv = '﻿' + [headers.join(','), ...rows.map(row => row.map(c => `"${c}"`).join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

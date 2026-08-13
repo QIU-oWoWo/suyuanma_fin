@@ -1,56 +1,32 @@
 import { create } from 'zustand';
-import { PlatformRole, UserInfo } from '../types';
+import { UserRole, UserInfo } from '../types';
 
 interface AuthState {
   user: UserInfo | null;
   isLoggedIn: boolean;
-  login: (role: PlatformRole) => void;
+  login: (role: UserRole) => void;
   logout: () => void;
-  switchRole: (role: PlatformRole) => void;
+  switchRole: (role: UserRole) => void;
 }
 
-const ROLE_USER_MAP: Record<PlatformRole, UserInfo> = {
-  [PlatformRole.ADMIN]: {
+const ROLE_USER_MAP: Record<UserRole, UserInfo> = {
+  [UserRole.ADMIN]: {
     userId: 'admin-001',
     userName: '赵六',
-    role: PlatformRole.ADMIN,
+    role: UserRole.ADMIN,
     baseCode: 'BASE-WX-01',
     baseName: '无锡基地',
   },
-  [PlatformRole.SUPPLIER]: {
+  [UserRole.SUPPLIER]: {
     userId: 'sup-001',
     userName: '李四',
-    role: PlatformRole.SUPPLIER,
+    role: UserRole.SUPPLIER,
     supplierCode: '000002',
     supplierName: '东莞YY科技有限公司',
   },
-  [PlatformRole.WAREHOUSE]: {
-    userId: 'wh-001',
-    userName: '王五',
-    role: PlatformRole.WAREHOUSE,
-    baseCode: 'BASE-WX-01',
-    baseName: '无锡基地',
-  },
-  [PlatformRole.SHIPPING]: {
-    userId: 'ship-001',
-    userName: '赵六',
-    role: PlatformRole.SHIPPING,
-    baseCode: 'BASE-WX-01',
-    baseName: '无锡基地',
-  },
-  [PlatformRole.SCAN_USER]: {
-    userId: 'scan-001',
-    userName: '服务经理A',
-    role: PlatformRole.SCAN_USER,
-  },
-  [PlatformRole.INSPECTION]: {
-    userId: 'insp-001',
-    userName: '稽查员A',
-    role: PlatformRole.INSPECTION,
-  },
 };
 
-const STORAGE_KEY = 'yadi_trace_user';
+const STORAGE_KEY = 'yadi_trace_user_v2';
 
 function loadUser(): UserInfo | null {
   try {
@@ -65,7 +41,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: loadUser(),
   isLoggedIn: !!loadUser(),
 
-  login: (role: PlatformRole) => {
+  login: (role: UserRole) => {
     const user = ROLE_USER_MAP[role];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     set({ user, isLoggedIn: true });
@@ -76,7 +52,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user: null, isLoggedIn: false });
   },
 
-  switchRole: (role: PlatformRole) => {
+  switchRole: (role: UserRole) => {
     const user = ROLE_USER_MAP[role];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     set({ user, isLoggedIn: true });
@@ -87,12 +63,12 @@ export const useAuthStore = create<AuthState>((set) => ({
 export function usePermission() {
   const user = useAuthStore((s) => s.user);
 
-  const canAccess = (allowedRoles: PlatformRole[]): boolean => {
+  const canAccess = (allowedRoles: UserRole[]): boolean => {
     if (!user) return false;
     return allowedRoles.includes(user.role);
   };
 
-  const isRole = (role: PlatformRole): boolean => {
+  const isRole = (role: UserRole): boolean => {
     return user?.role === role;
   };
 

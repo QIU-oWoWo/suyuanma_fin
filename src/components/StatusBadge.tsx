@@ -9,9 +9,10 @@ interface StatusBadgeProps {
 
 const CODE_COLORS: Record<string, string> = {
   GENERATED: 'blue',
+  ALLOCATED: 'cyan',
   PRINTED: 'orange',
-  ACTIVATED: 'green',
-  VERIFIED: 'purple',
+  OUTBOUND: 'purple',
+  VERIFIED: 'green',
 };
 
 const PRINT_COLORS: Record<string, string> = {

@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Card, Tabs, Table, Tag, Space, Button, Typography, Drawer, Descriptions, Select, DatePicker, Input, Row, Col, Modal, message, Badge } from 'antd';
+import { Card, Tabs, Table, Tag, Space, Button, Typography, Drawer, Descriptions, Select, DatePicker, Input, Row, Col, Modal, message } from 'antd';
 import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, SearchOutlined, LinkOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { useInspectionStore } from '../../store/inspectionStore';
+import { useAdminStore } from '../../store/adminStore';
+import { useAuthStore } from '../../store/authStore';
 import { AuditStatus, AUDIT_STATUS_LABELS, SpecialType, SPECIAL_TYPE_LABELS } from '../../types';
 import type { SpecialCaseReport } from '../../types';
 import type { ColumnsType } from 'antd/es/table';
@@ -21,22 +22,20 @@ const AUDIT_STATUS_COLORS: Record<string, string> = {
 
 export default function SpecialCaseAudit() {
   const navigate = useNavigate();
-  const { specialCaseReports, approveReport, rejectReport } = useInspectionStore();
+  const { specialCaseReports, approveReport, rejectReport } = useAdminStore();
+  const { user } = useAuthStore();
 
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [typeFilter, setTypeFilter] = useState<SpecialType | undefined>(undefined);
   const [dateRange, setDateRange] = useState<[string, string] | null>(null);
   const [searchText, setSearchText] = useState('');
 
-  // Drawer
   const [selectedReport, setSelectedReport] = useState<SpecialCaseReport | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Reject modal
   const [rejectModal, setRejectModal] = useState<string | null>(null);
   const [rejectComment, setRejectComment] = useState('');
 
-  // Stats
   const stats = useMemo(() => ({
     all: specialCaseReports.length,
     pending: specialCaseReports.filter((r) => r.auditStatus === AuditStatus.PENDING_AUDIT).length,
@@ -44,10 +43,8 @@ export default function SpecialCaseAudit() {
     rejected: specialCaseReports.filter((r) => r.auditStatus === AuditStatus.REJECTED).length,
   }), [specialCaseReports]);
 
-  // Filtered data
   const filtered = useMemo(() => {
     let result = [...specialCaseReports];
-
     if (activeTab !== 'all') {
       result = result.filter((r) => r.auditStatus === activeTab);
     }
@@ -66,8 +63,6 @@ export default function SpecialCaseAudit() {
         r.reporterName.toLowerCase().includes(kw)
       );
     }
-
-    // PENDING 排最前面
     return [...result].sort((a, b) => {
       if (a.auditStatus === AuditStatus.PENDING_AUDIT && b.auditStatus !== AuditStatus.PENDING_AUDIT) return -1;
       if (a.auditStatus !== AuditStatus.PENDING_AUDIT && b.auditStatus === AuditStatus.PENDING_AUDIT) return 1;
@@ -83,32 +78,32 @@ export default function SpecialCaseAudit() {
   const handleApprove = useCallback((reportId: string) => {
     Modal.confirm({
       title: '确认通过该特殊情况上报？',
-      content: '关联台账将自动关闭。',
+      content: '通过后该上报单将标记为已通过。',
       okText: '确认通过',
       cancelText: '取消',
       onOk: () => {
-        approveReport(reportId, '管理员A');
-        message.success('审核已通过，关联台账已自动关闭');
+        approveReport(reportId, user?.userName || '管理员');
+        message.success('审核已通过');
         if (selectedReport?.reportId === reportId) {
           setSelectedReport(specialCaseReports.find((r) => r.reportId === reportId) || null);
         }
       },
     });
-  }, [approveReport, selectedReport, specialCaseReports]);
+  }, [approveReport, selectedReport, specialCaseReports, user]);
 
   const handleReject = useCallback((reportId: string) => {
     if (rejectComment.length < 10) {
       message.warning('驳回原因至少需要 10 个字');
       return;
     }
-    rejectReport(reportId, '管理员A', rejectComment);
+    rejectReport(reportId, user?.userName || '管理员', rejectComment);
     message.success('已驳回');
     setRejectModal(null);
     setRejectComment('');
     if (selectedReport?.reportId === reportId) {
       setSelectedReport(specialCaseReports.find((r) => r.reportId === reportId) || null);
     }
-  }, [rejectComment, rejectReport, selectedReport, specialCaseReports]);
+  }, [rejectComment, rejectReport, selectedReport, specialCaseReports, user]);
 
   const columns: ColumnsType<SpecialCaseReport> = [
     {
@@ -120,11 +115,7 @@ export default function SpecialCaseAudit() {
       render: (v: string) => <span className="mono" style={{ fontSize: 11 }}>{v}</span>,
     },
     {
-      title: '关联台账', dataIndex: 'recordId', width: 160,
-      render: (v: string) => <span className="mono" style={{ fontSize: 11 }}>{v}</span>,
-    },
-    {
-      title: '特殊情况类型', dataIndex: 'specialType', width: 100,
+      title: '特殊情况类型', dataIndex: 'specialType', width: 110,
       render: (v: SpecialType) => <Tag style={{ fontSize: 12 }}>{SPECIAL_TYPE_LABELS[v]}</Tag>,
     },
     {
@@ -132,7 +123,7 @@ export default function SpecialCaseAudit() {
       render: (v: string) => <Text style={{ fontSize: 13 }}>{v}</Text>,
     },
     {
-      title: '上报时间', dataIndex: 'reportTime', width: 110,
+      title: '上报时间', dataIndex: 'reportTime', width: 120,
       render: (t: string) => <Text style={{ fontSize: 12, color: '#8C8C8C' }}>{t.slice(0, 16).replace('T', ' ')}</Text>,
     },
     {
@@ -144,7 +135,7 @@ export default function SpecialCaseAudit() {
       render: (_: any, r: SpecialCaseReport) => (
         <Space size={0}>
           <Button size="small" type="link" icon={<LinkOutlined />}
-            onClick={() => navigate(`/trace-query/${encodeURIComponent(r.traceCode)}`)}>
+            onClick={() => navigate(`/admin/trace/${encodeURIComponent(r.traceCode)}`)}>
             详情
           </Button>
           <Button size="small" type="link" icon={<EyeOutlined />} onClick={() => openDetail(r)}>
@@ -174,7 +165,7 @@ export default function SpecialCaseAudit() {
       <div style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>📋 特殊情况上报审核</h2>
         <Text type="secondary" style={{ fontSize: 13 }}>
-          服务经理线下核实后提交的特殊情况申诉，管理员审核通过后关联台账自动关闭
+          服务经理线下核实后提交的特殊情况申诉，由管理员审核通过或驳回
         </Text>
       </div>
 
@@ -203,7 +194,6 @@ export default function SpecialCaseAudit() {
           style={{ marginBottom: -8 }}
         />
 
-        {/* Filter bar */}
         <div style={{ padding: '12px 0', borderBottom: '1px solid #F0F0F0', marginBottom: 8 }}>
           <Row gutter={[12, 8]} align="middle">
             <Col>
@@ -230,7 +220,7 @@ export default function SpecialCaseAudit() {
           dataSource={filtered}
           rowKey="reportId"
           size="small"
-          scroll={{ x: 1160 }}
+          scroll={{ x: 1020 }}
           pagination={{
             defaultPageSize: 10,
             showSizeChanger: true,
@@ -241,7 +231,6 @@ export default function SpecialCaseAudit() {
         />
       </Card>
 
-      {/* Detail drawer */}
       <Drawer
         title="上报单详情"
         open={drawerOpen}
@@ -263,7 +252,6 @@ export default function SpecialCaseAudit() {
             <Descriptions column={1} size="small" bordered style={{ marginBottom: 16 }}>
               <Descriptions.Item label="上报单号"><span className="mono">{selectedReport.reportId}</span></Descriptions.Item>
               <Descriptions.Item label="溯源码"><span className="mono">{selectedReport.traceCode}</span></Descriptions.Item>
-              <Descriptions.Item label="关联台账">{selectedReport.recordId}</Descriptions.Item>
               <Descriptions.Item label="上报人">{selectedReport.reporterName}</Descriptions.Item>
               <Descriptions.Item label="上报时间">{selectedReport.reportTime.slice(0, 16).replace('T', ' ')}</Descriptions.Item>
               <Descriptions.Item label="特殊情况类型"><Tag>{SPECIAL_TYPE_LABELS[selectedReport.specialType]}</Tag></Descriptions.Item>
@@ -308,7 +296,6 @@ export default function SpecialCaseAudit() {
         )}
       </Drawer>
 
-      {/* Reject modal */}
       <Modal
         title="驳回上报"
         open={!!rejectModal}
